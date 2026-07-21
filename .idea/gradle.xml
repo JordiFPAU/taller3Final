@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="GradleMigrationSettings" migrationVersion="1" />
+  <component name="GradleSettings">
+    <option name="linkedExternalProjectsSettings">
+      <GradleProjectSettings>
+        <option name="externalProjectPath" value="$PROJECT_DIR$" />
+        <option name="modules">
+          <set>
+            <option value="$PROJECT_DIR$" />
+            <option value="$PROJECT_DIR$/01.embeddings" />
+            <option value="$PROJECT_DIR$/02.langchain4j" />
+            <option value="$PROJECT_DIR$/03.spring-ai" />
+            <option value="$PROJECT_DIR$/10.spring-prompt" />
+            <option value="$PROJECT_DIR$/11.spring-rag" />
+            <option value="$PROJECT_DIR$/12.spring-mcp-client" />
+            <option value="$PROJECT_DIR$/13.spring-mcp-server-stdio" />
+            <option value="$PROJECT_DIR$/14.spring-mcp-server-http" />
+            <option value="$PROJECT_DIR$/15.spring-rag.memoria-deber-JordiPila" />
+          </set>
+        </option>
+      </GradleProjectSettings>
+    </option>
+  </component>
+</project>

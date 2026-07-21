@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asistente de Titulación UCE</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f3f5f9;
+      color: #172033;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100svh;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    header {
+      padding: 20px 24px;
+      background: #fff;
+      border-bottom: 1px solid #e2e6ee;
+    }
+    header h1 {
+      font-size: 1.1rem;
+      margin: 0;
+    }
+    header span {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+    #mensajes {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #4c6fff;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid #e2e6ee;
+      border-bottom-left-radius: 4px;
+    }
+    .composer {
+      display: flex;
+      gap: 10px;
+      padding: 16px 24px 24px;
+      background: #f3f5f9;
+    }
+    .composer input {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid #d3d8e2;
+      font-size: 1rem;
+    }
+    .composer input:focus {
+      outline: 2px solid #4c6fff;
+    }
+    .composer button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      background: #4c6fff;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .composer button:disabled {
+      background: #a8b4d9;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Asistente de Titulación</h1>
+    <span>MANEJO DE MEMORIA</span>
+  </header>
+  <div id="mensajes"></div>
+  <div class="composer">
+    <input id="input" type="text" placeholder="Escribe tu pregunta..." autocomplete="off">
+    <button id="enviarBtn" onclick="enviar()">Enviar</button>
+  </div>
+</div>
+
+<script>
+  function getConversationId() {
+    let id = sessionStorage.getItem("conversationId");
+    if (!id) {
+      id = crypto.randomUUID();
+      sessionStorage.setItem("conversationId", id);
+    }
+    return id;
+  }
+
+  async function sendMessage(message, onToken, onDone) {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message,
+        conversationId: getConversationId(),
+      }),
+    });
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n\n");
+      buffer = lines.pop();
+
+      for (const chunk of lines) {
+        const eventLine = chunk.split("\n").find(l => l.startsWith("event:"));
+        const dataLine = chunk.split("\n").find(l => l.startsWith("data:"));
+        if (!eventLine || !dataLine) continue;
+
+        const event = eventLine.replace("event:", "").trim();
+        const data = dataLine.replace("data:", "").trim();
+
+        if (event === "token") {
+          const binario = atob(data);
+          const bytes = Uint8Array.from(binario, c => c.charCodeAt(0));
+          const texto = new TextDecoder("utf-8").decode(bytes);
+          onToken(texto);
+        } else if (event === "done") {
+          onDone();
+        }
+      }
+    }
+  }
+
+  function crearBurbuja(rol) {
+    const mensajes = document.getElementById("mensajes");
+    const div = document.createElement("div");
+    div.className = "msg " + rol;
+    mensajes.appendChild(div);
+    mensajes.scrollTop = mensajes.scrollHeight;
+    return div;
+  }
+
+  function enviar() {
+    const input = document.getElementById("input");
+    const boton = document.getElementById("enviarBtn");
+    const texto = input.value.trim();
+    if (!texto) return;
+
+    input.value = "";
+    boton.disabled = true;
+
+    crearBurbuja("user").textContent = texto;
+    const respuestaDiv = crearBurbuja("assistant");
+
+    sendMessage(texto,
+            (chunk) => {
+              respuestaDiv.textContent += chunk;
+              document.getElementById("mensajes").scrollTop = 999999;
+            },
+            () => { boton.disabled = false; }
+    );
+  }
+
+  document.getElementById("input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") enviar();
+  });
+</script>
+</body>
+</html>

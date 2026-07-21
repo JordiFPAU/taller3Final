@@ -1,0 +1,12 @@
+{
+  "mcpServer": {
+    "filesystem": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@modelcontextprotocol/server-filesystem", "c:/db-distribuida"]
+    },
+    "mi-mcp-server": {
+      "command": "java",
+      "args": ["-jar", "C:\\Clases\\Decimo Semestre\\Taller 3\\Taller3 1\\Taller3\\13.spring-mcp-server-stdio\\build\\libs\\13.spring-mcp-server-stdio-0.0.1-SNAPSHOT.jar"]
+    }
+  }
+}
